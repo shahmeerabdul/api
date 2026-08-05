@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Google OAuth Login</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body style="font-family: sans-serif; text-align: center; margin-top: 50px;">
+
+    <h2>Welcome! Sign in with Google</h2>
+
+    <div id="google-btn-container" style="display: flex; justify-content: center; margin-top: 20px;"></div>
+
+    <div id="user-info" style="margin-top: 20px;"></div>
+
+    <script>
+        async function initGoogleAuth() {
+            try {
+                const configRes = await fetch('/config');
+                const config = await configRes.json();
+
+                google.accounts.id.initialize({
+                    client_id: config.google_client_id,
+                    callback: handleCredentialResponse
+                });
+
+                google.accounts.id.renderButton(
+                    document.getElementById("google-btn-container"),
+                    { theme: "outline", size: "large" }
+                );
+            } catch (err) {
+                console.error("Failed to initialize Google Auth:", err);
+            }
+        }
+
+        
+        window.onload = initGoogleAuth;
+
+     
+        async function handleCredentialResponse(response) {
+            console.log("Encoded JWT ID token: " + response.credential);
+
+            const res = await fetch('/auth/google', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ token: response.credential })
+            });
+
+            const result = await res.json();
+            
+            if (res.ok) {
+                document.getElementById('user-info').innerHTML = `
+                    <h3>${result.message}</h3>
+                    <p>Welcome, ${result.user.name} (${result.user.email})</p>
+                    <img src="${result.user.picture}" alt="Profile Picture" style="border-radius: 50%;">
+                `;
+            } else {
+                alert("Login Failed: " + result.detail);
+            }
+        }
+    </script>
+</body>
+</html>
